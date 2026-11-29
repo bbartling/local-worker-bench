@@ -23,6 +23,17 @@ class DelegationTests(unittest.TestCase):
             with self.assertRaises(ValueError):store.claim(job)
             store.finish(job,{'error':'cancelled'},'failed');store.close()
 
+    def test_fifo_queue_lists_and_next_queued(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store=JobStore(Path(directory)/'jobs.sqlite')
+            first=store.submit(self.packet());second=store.submit(self.packet())
+            self.assertEqual(store.next_queued(),first)
+            self.assertEqual([j['id'] for j in store.list_jobs('queued')],[first,second])
+            self.assertEqual(store.counts().get('queued'),2)
+            store.claim(first)
+            self.assertEqual(store.next_queued(),second)
+            store.finish(first,{'error':'x'},'failed');store.close()
+
     def test_missing_context_is_a_checkpoint_not_accepted_source(self):
         with tempfile.TemporaryDirectory() as directory:
             store=JobStore(Path(directory)/'jobs.sqlite');job=store.submit(self.packet());store.claim(job)

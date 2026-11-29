@@ -79,9 +79,12 @@ Persist task IDs, source revision, hashes, backend/model revision, budgets,
 candidate, timing, test receipt and next action. A deterministic dispatcher can
 wait without calling the hosted model every few seconds. Wake the supervisor at
 review checkpoints; never automatically merge a local draft. The current SQLite
-ledger provides durable checkpoints, not a full unattended multi-day scheduler.
-Campaign leases, automatic handoff, hosted-session recovery and `/jobs/*` remain
-future work. Local API calls default to a 30-minute bound. Explicit slow-model
+ledger provides durable checkpoints and a **serial job queue**:
+`scripts/enqueue_job_packets.py` parks packets; `scripts/drain_job_queue.py`
+drafts FIFO one worker at a time. HTTP still returns 429 if a generate is
+already active (no implicit parallel queue). Patch-size evidence:
+`scripts/run_patch_size_ladder.py`. Campaign leases and hosted-session recovery
+remain limited; do not treat the drain script as unattended merge. Local API calls default to a 30-minute bound. Explicit slow-model
 profiles and clients can use up to six hours per request; RAM guards, finite
 output and cancellation remain active. Increase the deadline only as a recorded
 experiment, not an automatic retry. Long calls do not keep a hosted agent alive.

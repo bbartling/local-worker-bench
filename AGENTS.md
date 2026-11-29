@@ -1,14 +1,34 @@
 # Local Worker Bench: coding-agent context
 
-## Pilot closed - 25 November 2026
+## Open-FDD cycle readiness - 29 November 2026
 
-Suite-3 six-format matrix finished and graded. **Winner kept on disk:**
-`qwen38-standard-q4` (Qwen3.8-27B Q4_K_M). Other GGUF caches were deleted to
-free space. Paper: `docs/reports/os-paging-research.pdf`.
+Suite-3 six-format matrix finished; **winner:** `qwen38-standard-q4`.
+Paper: `docs/reports/os-paging-research.pdf`. Do not re-download deleted formats
+unless the user asks. One inference worker at a time. Raw receipts under ignored
+`results/`.
 
-Do not relaunch the full matrix or re-download deleted formats unless the user
-explicitly asks. One inference worker at a time. Do not change pagefile/firewall
-or kill unrelated apps. Raw receipts stay under ignored `results/`.
+### Serial job queue (multi-subagent safe)
+
+HTTP still refuses a second concurrent generate (**429**). Enterprise / Claude
+sub-agents **enqueue** packets; this host **drains FIFO**:
+
+```powershell
+python scripts/enqueue_job_packets.py --db results\jobs\openfdd\jobs.sqlite --packets pkt1.json pkt2.json
+# owned API already running on --endpoint, then:
+python scripts/drain_job_queue.py --db results\jobs\openfdd\jobs.sqlite --work results\jobs\openfdd\work --model qwen38-standard-q4 --endpoint http://127.0.0.1:11438
+```
+
+Never auto-accepts; stops at `needs_review` / `needs_context` / `failed`.
+
+### Patch-size ladder (dose evidence)
+
+```powershell
+python scripts/run_patch_size_ladder.py --output results\patch-size-ladder-YYYYMMDD
+```
+
+R1 telemetry → R2 pagination → R3 export on the winner only. Prefer ≥10 GiB free
+RAM before starting. Write `STOP` under the matrix folder only if using campaign
+STOP conventions elsewhere; ladder uses a finite campaign hours bound.
 
 ## Fire up the winner in stock Ollama
 

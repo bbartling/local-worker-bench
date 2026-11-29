@@ -144,7 +144,9 @@ class Manager:
         if self.shutting_down: raise ApiError('Service is shutting down.',503)
         model,profile,native=validate_chat(body,self.config['models'])
         if not files_ready(profile): raise ApiError('Registered GGUF files are not ready. Downloads are separate.',503)
-        if not self.lock.acquire(blocking=False): raise ApiError('One worker is already running; request not queued.',429)
+        if not self.lock.acquire(blocking=False):
+            raise ApiError('One worker is already running; park work in JobStore and drain with scripts/drain_job_queue.py (no implicit HTTP queue).',429)
+
         self.finished.clear()
         try:
             if self.shutting_down: raise ApiError('Service is shutting down.',503)

@@ -48,6 +48,23 @@ class JobStore:
         if row is None:raise ValueError('Unknown job')
         return dict(id=job_id,state=row[0],packet=json.loads(row[1]),attempt=row[2],receipt=json.loads(row[3]))
 
+    def list_jobs(self,state=None):
+        """Return jobs oldest-first. Enterprise may enqueue many; local drain is serial."""
+        if state is None:
+            rows=self.db.execute('SELECT id,state,updated FROM jobs ORDER BY updated ASC').fetchall()
+        else:
+            rows=self.db.execute('SELECT id,state,updated FROM jobs WHERE state=? ORDER BY updated ASC',(state,)).fetchall()
+        return [dict(id=row[0],state=row[1],updated=row[2]) for row in rows]
+
+    def next_queued(self):
+        """FIFO claim target for one-worker drain. Does not claim."""
+        row=self.db.execute("SELECT id FROM jobs WHERE state='queued' ORDER BY updated ASC LIMIT 1").fetchone()
+        return None if row is None else row[0]
+
+    def counts(self):
+        rows=self.db.execute('SELECT state,COUNT(*) FROM jobs GROUP BY state').fetchall()
+        return {state:count for state,count in rows}
+
     def claim(self,job_id):
         cursor=self.db.execute("UPDATE jobs SET state='drafting', attempt=attempt+1, updated=? WHERE id=? AND state='queued'",(time.time(),job_id))
         self.db.commit()

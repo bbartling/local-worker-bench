@@ -53,7 +53,8 @@ def make_handler(upstream,token,timeout=1800):
                 if not isinstance(body,dict): self.reply(400,{'error':'Expected a JSON object.'}); return
                 if self.path=='/api/chat':
                     acquired=gate.acquire(blocking=False)
-                    if not acquired: self.reply(429,{'error':'One compute request is active; no implicit queue.'}); return
+                    if not acquired: self.reply(429,{'error':'One compute request is active; enqueue via JobStore and drain_job_queue (no implicit HTTP queue).'}); return
+
                 result=api(upstream,self.path,body,timeout=timeout)
                 self.reply(200,dict(result,controller_inference=False))
             except (OSError,ValueError): self.reply(502,{'error':'Compute request failed; inspect the worker receipt. No local fallback was attempted.'})

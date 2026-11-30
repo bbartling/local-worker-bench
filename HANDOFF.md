@@ -9,8 +9,11 @@ drafts **small doses**; multi-subagent work is **queued in JobStore** and draine
 HTTP concurrency remains a hard single-worker lock (429 if busy).
 
 **Patch-size ladder:** `scripts/run_patch_size_ladder.py` → telemetry → pagination
-→ export on the winner; grades Suite-3 after source review. Prefer ≥10 GiB free
-RAM. Evidence stays under ignored `results/`.
+→ export on the winner. Runs `patch-size-ladder-20261129` and quiet R1 retry
+both hit **504 generation timeout** (120 min) even around 14 GiB free physical —
+commit/virt headroom and desktop load still matter. Prefer very quiet host.
+Evidence under ignored `results/`. Prior Suite-3 quiet accept (telemetry Q4)
+still stands as the R1 success case.
 
 Paper: `docs/reports/os-paging-research.pdf`.
 Ollama import: `scripts/import_winner_to_ollama.ps1`.

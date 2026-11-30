@@ -152,6 +152,8 @@ Six cells: Qwen3.8 and Coder-Next × Q4, FP16, BF16. Suite‑3 synthetic Open-FD
 For Open-FDD biweekly cycles: enterprise orchestration + OS-paged Q4 overnight drafts are already a credible overnight lane for *bounded* helpers; hard pagination/export still need one supervisor repair or a quieter retry wave—not a format swap alone.
 Post-matrix quiet retries: Qwen Q4 export/pagination often *timed out mid-JSON* under load; Coder-Next Q4 finished an export draft in ~8 min (25/28) and one targeted repair reached 27/28 (still not accept—int-subclass check). A supervisor rewrite of the Qwen Q4 pagination near-miss reaches 33/33 and proves Suite‑3 is solvable—*supervisor rewrites are not local-model accepts*.
 
+*Patch-size ladder (29 Nov 2026, winner only):* R1 telemetry / R2 pagination / R3 export all hit the 120 min generation timeout on a contended desktop (~8–9 GiB free at start). That does not retract the earlier quiet R1 accept; it reinforces Open-FDD practice: enqueue small doses, keep the host quiet, drain one worker, and treat fat multi-file packets as supervisor-split work. Serial JobStore queue + `drain_job_queue` are the app path for multi-subagent orchestration.
+
 #v(0.4em)
 #text(size: 8.2pt, weight: "bold")[References]
 #set text(size: 7.7pt)

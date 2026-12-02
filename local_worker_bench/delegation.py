@@ -92,4 +92,36 @@ class JobStore:
             ('accepted' if accept else 'needs_supervisor',json.dumps(receipt),time.time(),job_id));self.db.commit()
         if cursor.rowcount!=1:raise ValueError('Review already claimed by another decision')
 
+    def record_outcome(self,job_id,outcome,reviewed_sha256=None,note=''):
+        """Project-task disposition after supervisor review and tests run in the project checkout.
+
+        Local credit only for local_accept / local_accept_after_repair; a supervisor rewrite or
+        rejection is recorded but never counted as a local success. Does not execute or merge source.
+        """
+        if outcome not in OUTCOMES:raise ValueError('Outcome must be one of '+', '.join(OUTCOMES))
+        job=self.get(job_id)
+        if job['state'] not in ('needs_review','needs_context','failed','needs_supervisor'):
+            raise ValueError('Job has no draft awaiting a disposition')
+        if outcome.startswith('local_'):
+            if job['state']!='needs_review':raise ValueError('Only a reviewed draft can earn local credit')
+            if reviewed_sha256!=job['receipt'].get('candidate_sha256'):raise ValueError('Reviewed bytes must match the candidate')
+        if not isinstance(note,str) or not note.strip():raise ValueError('A short review note is required')
+        state='accepted' if outcome.startswith('local_') else 'closed'
+        receipt=dict(job['receipt'],outcome={'outcome':outcome,'note':note,'reviewed_sha256':reviewed_sha256,'at':time.time()})
+        self.db.execute('UPDATE jobs SET state=?,receipt=?,updated=? WHERE id=?',(state,json.dumps(receipt),time.time(),job_id))
+        self.db.commit()
+
+    def stats(self):
+        """Hit-rate ledger: counts per recorded outcome and the local acceptance rate over decided jobs."""
+        counts={name:0 for name in OUTCOMES}
+        for (raw,) in self.db.execute('SELECT receipt FROM jobs').fetchall():
+            outcome=json.loads(raw).get('outcome',{}).get('outcome')
+            if outcome in counts:counts[outcome]+=1
+        decided=sum(counts.values());local=counts['local_accept']+counts['local_accept_after_repair']
+        return {'outcomes':counts,'decided':decided,'local_accepted':local,
+            'local_hit_rate':round(local/decided,3) if decided else None}
+
     def close(self):self.db.close()
+
+
+OUTCOMES=('local_accept','local_accept_after_repair','supervisor_rewrite','rejected','abandoned')

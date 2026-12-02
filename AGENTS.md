@@ -20,6 +20,15 @@ python scripts/drain_job_queue.py --db results\jobs\openfdd\jobs.sqlite --work r
 
 Never auto-accepts; stops at `needs_review` / `needs_context` / `failed`.
 
+Patch-cycle helpers (no inference): `scripts/make_packet.py` builds a validated
+packet from `git show REV:PATH` excerpts (pinned revision, `ref`, optional
+`repair_of`). `drain_job_queue.py --min-free-gib 10 --keep-going` waits *before
+claiming* until RAM is free (a busy desktop delays work instead of burning a job)
+and writes `work/<job>/summary.json`. `scripts/queue_status.py` is the cheap
+per-wake view (queue, RAM, API, hit rate) and records project dispositions with
+`--record JOB --outcome local_accept|local_accept_after_repair|supervisor_rewrite|rejected|abandoned --note ...`
+(local credit needs `--sha` of the reviewed candidate; rewrites never count).
+
 ### Patch-size ladder (dose evidence)
 
 ```powershell

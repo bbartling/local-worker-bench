@@ -76,6 +76,24 @@ class OutcomeTests(unittest.TestCase):
             store.close()
 
 
+class WithdrawTests(unittest.TestCase):
+    def test_only_queued_jobs_withdraw_and_drain_skips_them(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = JobStore(Path(directory) / 'jobs.sqlite')
+            first = store.submit(packet())
+            second = store.submit(packet())
+            with self.assertRaises(ValueError):
+                store.withdraw(first, '')
+            store.withdraw(first, 'reassigned')
+            self.assertEqual(store.get(first)['state'], 'withdrawn')
+            self.assertEqual(store.next_queued(), second)
+            store.claim(second)
+            with self.assertRaises(ValueError):
+                store.withdraw(second, 'too late')
+            store.finish(second, {'error': 'x'}, 'failed')
+            store.close()
+
+
 class DrainGateTests(unittest.TestCase):
     def args(self, **kw):
         base = dict(min_free_gib=8.0, poll_seconds=60, max_wait_hours=1.0, stop_file=None)

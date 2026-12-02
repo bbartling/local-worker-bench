@@ -50,6 +50,7 @@ def main(argv=None):
     p.add_argument('--work', type=Path, default=None)
     p.add_argument('--endpoint', default='http://127.0.0.1:11438')
     p.add_argument('--limit', type=int, default=12)
+    p.add_argument('--withdraw', default=None, help='job id (full) of a queued job to withdraw (needs --note)')
     p.add_argument('--record', default=None, help='job id (full) to record an outcome for')
     p.add_argument('--outcome', choices=OUTCOMES)
     p.add_argument('--sha', default=None)
@@ -57,6 +58,8 @@ def main(argv=None):
     args = p.parse_args(argv)
     store = JobStore(args.db)
     try:
+        if args.withdraw:
+            store.withdraw(args.withdraw, args.note)
         if args.record:
             store.record_outcome(args.record, args.outcome, args.sha, args.note)
         status = {

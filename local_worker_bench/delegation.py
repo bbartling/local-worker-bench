@@ -111,6 +111,15 @@ class JobStore:
         self.db.execute('UPDATE jobs SET state=?,receipt=?,updated=? WHERE id=?',(state,json.dumps(receipt),time.time(),job_id))
         self.db.commit()
 
+    def withdraw(self,job_id,note):
+        """Remove a still-queued job (e.g. reassigned to another drafter). Never touches a claimed job."""
+        if not isinstance(note,str) or not note.strip():raise ValueError('A short reason is required')
+        job=self.get(job_id)
+        receipt=dict(job['receipt'],withdrawn={'note':note,'at':time.time()})
+        cursor=self.db.execute("UPDATE jobs SET state='withdrawn',receipt=?,updated=? WHERE id=? AND state='queued'",
+            (json.dumps(receipt),time.time(),job_id));self.db.commit()
+        if cursor.rowcount!=1:raise ValueError('Only a queued job can be withdrawn')
+
     def stats(self):
         """Hit-rate ledger: counts per recorded outcome and the local acceptance rate over decided jobs."""
         counts={name:0 for name in OUTCOMES}
